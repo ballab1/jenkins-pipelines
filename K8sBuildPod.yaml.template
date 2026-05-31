@@ -12,7 +12,7 @@ spec:
     - "s3.ubuntu.home"
   containers:
   - name: jnlp
-    image: registry.ubuntu.home/alpine/jenkins/inbound-agent/3283.v92c105e0f819-8-alpine-jdk21:009463fb25
+    image: registry.ubuntu.home/alpine/jenkins/inbound-agent/3355.v388858a_47b_33-5-alpine-jdk21:${AGENT_VERSION}
     imagePullPolicy: Always
     resources:
       limits:
@@ -28,8 +28,6 @@ spec:
     volumeMounts:
     - name: workspace-volume
       mountPath: /home/jenkins/agent
-  imagePullSecrets:
-  - name: regcred
   restartPolicy: Never
 #  ttlSecondsAfterFinished: 120
   volumes:
