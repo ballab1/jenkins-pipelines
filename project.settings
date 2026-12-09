@@ -7,8 +7,8 @@ dependencies:
     AGENT_VERSION:
       - repo:  'https://github.com/ballab1/jenkins-agent.git'
         files:
-            - 'K8sTestPod.yaml'
+            - 'KubernetesTestPod.yaml'
       - repo:  'https://github.com/ballab1/support/build_container.git'
         files:
-            - 'K8sBuildPod.yaml'
+            - 'KubernetesBuildPod.yaml'
 

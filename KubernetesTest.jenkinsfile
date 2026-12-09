@@ -5,7 +5,7 @@
 pipeline {
     agent {
         kubernetes {
-            cloud projectBase()
+            cloud projectCloud()
             defaultContainer 'jnlp'
             yamlFile 'KubernetesTestPod.yaml'
             showRawYaml(false)
@@ -21,7 +21,7 @@ pipeline {
     stages {
         stage('hello') {
             steps {
-                echo "Hello world on ${projectBase()} =============================================="
+                echo "Hello world on ${projectCloud()} =============================================="
                 sh 'env | sort'
             }
         }

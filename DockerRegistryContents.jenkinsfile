@@ -18,7 +18,7 @@ pipeline {
         stage('Generate JSON') {
             agent {
                 docker {
-                    image 'registry.ubuntu.home/alpine/build_container:main'
+                    image 'registry.ubuntu.home/alpine/build_container:dev'
                     label 'docker-host'
                     args "--volume '${HOME}:/opt' --volume '${HOME}/src/keys:/keys' --volume '${HOME}/.inf:/inf' --entrypoint='' --dns=10.3.1.4"
                     registryUrl 'https://registry.ubuntu.home/'
