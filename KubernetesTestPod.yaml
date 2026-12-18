@@ -12,7 +12,7 @@ spec:
     - "s3.ubuntu.home"
   containers:
   - name: jnlp
-    image: registry.ubuntu.home/alpine/jenkins/inbound-agent/3396.ve02b_5cde31b_2-5-alpine-jdk25:20002e34
+    image: registry.ubuntu.home/alpine/jenkins/inbound-agent/3396.ve02b_5cde31b_2-5-alpine-jdk25:02697d0e
     imagePullPolicy: Always
     resources:
       limits:
