@@ -3,62 +3,67 @@
 /////////////////////////////////////////////////////////////////////////////////////////////////
 
 pipeline {
-    agent any
+    agent {
+        kubernetes {
+            cloud projectCloud()
+            defaultContainer 'jnlp'
+            yamlFile 'KubernetesRegistryContents.yaml'
+            showRawYaml(false)
+        }
+    }
     environment  {
-        HOME = '/home/bobb'
-        CURL_PARAMS= "-chainCAfile /certs/SohoBall-Registry-Chain.crt"
+        DOCKER_TLS_VERIFY = 0
+        BUILER_WORKSPACE = '/home/jenkins/agent/workspace'
+        GROOVY_WORKSPACE = '/home/groovy/scripts'
+        JSON = 'registryContents.json'
+        REPORT_CODE = 'bin/registryReport.groovy'
     }
     options {
+        skipDefaultCheckout(true)
         buildDiscarder(logRotator(numToKeepStr: '20'))
         disableConcurrentBuilds()
         disableResume()
         timestamps()
+        timeout(activity: true, time: 15, unit: 'MINUTES')
     }
     stages {
-        stage('Generate JSON') {
-            agent {
-                docker {
-                    image 'registry.ubuntu.home/alpine/build_container:dev'
-                    label 'docker-host'
-                    args "--volume '${HOME}:/opt' --volume '${HOME}/src/keys:/keys' --volume '${HOME}/.inf:/inf' --entrypoint='' --dns=10.3.1.4"
-                    registryUrl 'https://registry.ubuntu.home/'
-                }
-            }
+        stage('Checkout') {   // perform recursive checkout
             steps {
-                ansiColor('xterm') {
-                    sh '''
-                         (cd bin;git-crypt unlock /keys/work-stuff.key)
-                         docker-utilities --credentials '/inf/secret.properties' report --format json --output registryContents.json
-                       '''
-                }
-                stash includes: 'registryContents.json, storage.txt',  name: 'json'
-                archiveArtifacts allowEmptyArchive: true, artifacts: 'registryContents*.json'
+                checkout([
+                    $class: 'GitSCM',
+                    branches: scm.branches,
+                    userRemoteConfigs: scm.userRemoteConfigs,
+                    extensions: [
+                        [$class: 'SubmoduleOption',
+                            recursiveSubmodules: true,
+                            parentCredentials: true,
+                            trackingSubmodules: false]
+                    ]
+                ])
             }
         }
-        stage('Generate Report') {
-            agent {
-                docker {
-                    image 'registry.ubuntu.home/docker.io/groovy:2.6-jre-alpine'
-                    label 'docker-host'
-                    args "--volume '${HOME}:/home/groovy/scripts'"
-                    registryUrl 'https://registry.ubuntu.home/'
-                    reuseNode false
+        stage('Generate JSON') {
+          steps {
+            container('builder') {
+                ansiColor('xterm') {
+                    sh """
+                          (cd bin;git-crypt unlock /etc/keys/work-stuff.key || true)
+                          docker-utilities --credentials '/etc/inf/secret.properties' report --format json --output "${JSON}"
+                       """
                 }
+                archiveArtifacts allowEmptyArchive: true, artifacts: "${JSON}"
             }
-            steps {
-                dir ('/home/groovy/scripts') {
-                    sh '''
-                        sudo chown -R 1000:1000 /home/jenkins.s3/workspace/DockerRegistry
-			sudo chmod -R 755 /home/jenkins.s3/workspace/DockerRegistry
-
-                        [ ! -e registryContents.json ] || rm registryContents.json
-                        find . -name '*.txt' -delete || true
-                       '''
-                    unstash 'json'
-                    sh 'DOCKER_TLS_VERIFY=0 JSON="registryContents.json" groovy registryReport.groovy'
+          }
+        }
+        stage('Generate Report') {
+          steps {
+            container('groovy') {
+                sh "groovy ${env.REPORT_CODE}"
+                dir (env.GROOVY_WORKSPACE) {
                     archiveArtifacts allowEmptyArchive: true, artifacts: '**/*.txt'
                 }
             }
+          }
         }
     }
     post {
